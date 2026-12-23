@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ Auto Account Recovery Helper</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+    <link href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" rel="stylesheet" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.383.0/dist/lucide-min.js"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gray: #6b7280;
+            --dark: #1f2937;
+            --light: #f9fafb;
+            --border: #e5e7eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .header h1 {
+            color: var(--dark);
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .stat-card.strong { border-left: 4px solid var(--success); }
+        .stat-card.permanent { border-left: 4px solid var(--danger); }
+        .stat-card.medium { border-left: 4px solid var(--warning); }
+        .stat-card.weak { border-left: 4px solid var(--danger); }
+        .stat-card.info { border-left: 4px solid var(--primary); }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50px;
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .stat-icon svg { width: 24px; height: 24px; color: var(--primary); }
+        .stat-content h3 {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 4px;
+        }
+        .stat-content .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 1024px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: var(--dark);
+            font-size: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--dark);
+            font-weight: 500;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-secondary { background: var(--light); color: var(--dark); }
+        .btn-secondary:hover { background: var(--gray); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; transform: translateY(-1px); }
+        .auto-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            margin-top: 8px;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 10px 16px;
+            border-radius: 8px;
+            background: var(--light);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .method-step {
+            background: var(--light);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 3px solid var(--primary);
+        }
+        .method-step h4 {
+            font-size: 14px;
+            color: var(--dark);
+            margin-bottom: 6px;
+        }
+        .method-step p, .method-step pre {
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 0;
+        }
+        .method-step pre {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .auto-response {
+            background: var(--light);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .auto-response h4 {
+            color: var(--dark);
+            margin-bottom: 12px;
+        }
+        .auto-response pre {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-item input { width: 18px; height: 18px; cursor: pointer; }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s;
+            z-index: 1000;
+        }
+        .modal.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 {
+            color: var(--dark);
+            margin-bottom: 16px;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(120%);
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success { border-left: 4px solid var(--success); }
+        .toast.danger { border-left: 4px solid var(--danger); }
+        .toast-title { font-weight: 600; color: var(--dark); }
+        .response-box {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            border: 1px solid var(--border);
+        }
+        .response-title {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .copy-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1>⚡ Auto Account Recovery Helper</h1>
+                <p style="color: var(--gray); font-size: 14px;">One-click automated Facebook recovery - All problems solved</p>
+            </div>
+            <button class="btn btn-secondary" onclick="showModal('exportModal')">Export CSV</button>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card info">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9 12l2 2 4-4"></path></svg>
+                </div>
+                <div class="stat-content">
+                    <h3>Total Cases</h3>
+                    <div class="value" id="totalCases">0</div>
+                </div>
+            </div>
+            <div class="stat-card strong">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><circle cx="12" cy="12" r="10"></circle><path d="M9 12l2 2 4-4"></path></svg>
+                </div>
+                <div class="stat-content">
+                    <h3>Strong Cases</h3>
+                    <div class="value" id="strongCases">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg>
+                </div>
+                <div class="stat-content">
+                    <h3>Success</h3>
+                    <div class="value" id="recovered">0</div>
+                </div>
+            </div>
+            <div class="stat-card weak">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9 12l2 2 4-4"></path></svg>
+                </div>
+                <div class="stat-content">
+                    <h3>Weak Cases</h3>
+                    <div class="value" id="weakCases">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Quick Intake & Actions -->
+            <div class="card">
+                <h2>⚡ QUICK RECOVERY TOOLS</h2>
+                <p style="color: var(--gray); margin-bottom: 16px;">Enter account details and click the appropriate tool</p>
+
+                <div class="form-group">
+                    <label for="quickUsername">Username / Email / Phone</label>
+                    <input type="text" id="quickUsername" placeholder="Enter account identifier">
+                </div>
+
+                <div class="form-group">
+                    
+
+                <div class="form-group">
+                    
+
+                <div class="form-group">
+                    <label>Do you have ID ready?</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="radio" name="hasID" value="yes" checked> Yes - Driving Licence & Passport
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="radio" name="hasID" value="no"> No
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="quickProblem">Problem Type</label>
+                    <select id="quickProblem">
+                        <option value="suspended">🔒 Suspended / Disabled (ID Recovery)</option>
+                        <option value="hacked">🔓 Hacked (Auth Removal)</option>
+                        <option value="gmailChanged">📧 Email Changed</option>
+                        <option value="passwordForgotten">🔑 Password Forgotten</option>
+                        <option value="twoFactor">🔐 2FA Forgotten + Authenticator Reset</option>
+                        <option value="idRecovery">🆔 Full ID Recovery Process</option>
+                        <option value="appeal">⏰ 180-Day Suspension Appeal</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary auto-btn" onclick="runAutoRecovery()">🚀 RUN AUTO RECOVERY</button>
+
+                <div id="resultSection" style="display:none; margin-top:24px;">
+                    <h3>📋 Generated Responses</h3>
+                    <div id="responsesContainer"></div>
+                </div>
+            </div>
+
+            <!-- One-Click Tools -->
+            <div class="card">
+                <h2>🎯 ONE-CLICK RECOVERY TOOLS</h2>
+
+                <button class="btn btn-success auto-btn" onclick="openMetaAI()">🤖 Meta AI Contact</button>
+                <button class="btn btn-success auto-btn" onclick="openIDSupport()">🆔 ID Support Form</button>
+                <button class="btn btn-success auto-btn" onclick="openAccountHelp()">❓ Account Help Center</button>
+                <button class="btn btn-success auto-btn" onclick="openLoginHelp()">🔐 Login Help</button>
+                <button class="btn btn-success auto-btn" onclick="openBusinessHelp()">🏢 Business Help</button>
+
+                <div style="margin-top: 20px; padding: 16px; background: var(--light); border-radius: 8px;">
+                    <h4 style="margin-bottom: 12px;">🔗 Quick Links</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <a href="https://www.facebook.com/help/contact/1644058970025" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px;">Meta AI Chat</a>
+                        <a href="https://www.facebook.com/help/contact/420861540377915" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px;">ID Recovery</a>
+                        <a href="https://www.facebook.com/login/identify" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px;">Find Account</a>
+                        <a href="https://www.facebook.com/hacked" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px;">Hacked Account</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auto System Tabs -->
+            <div class="card" style="grid-column: span 2;">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('suspended')">🔒 Suspended</button>
+                    <button class="tab-btn" onclick="switchTab('hacked')">🔓 Hacked</button>
+                    <button class="tab-btn" onclick="switchTab('gmail-change')">📧 Gmail Changed</button>
+                    <button class="tab-btn" onclick="switchTab('password')">🔑 Password Reset</button>
+                    <button class="tab-btn" onclick="switchTab('twofactor')">🔐 2FA</button>
+                    <button class="tab-btn" onclick="switchTab('appeal')">⏰ 180-Day Appeal</button>
+                </div>
+
+                <!-- Suspended Tab -->
+                <div id="suspended-tab" class="tab-content active">
+                    <h3>🔒 Suspended Account Recovery</h3>
+                    <button class="btn btn-success auto-btn" onclick="autoGenerate('suspended')">Generate Recovery Script</button>
+                    <div id="auto-response-suspended" class="auto-response" style="display:none;"></div>
+                </div>
+
+                <!-- Hacked Tab -->
+                <div id="hacked-tab" class="tab-content">
+                    <h3>🔓 Hacked Account Recovery</h3>
+                    <button class="btn btn-success auto-btn" onclick="autoGenerate('hacked')">Generate Recovery Script</button>
+                    <div id="auto-response-hacked" class="auto-response" style="display:none;"></div>
+                </div>
+
+                <!-- Gmail Changed Tab -->
+                <div id="gmail-tab" class="tab-content">
+                    <h3>📧 Email Changed Recovery</h3>
+                    <button class="btn btn-success auto-btn" onclick="autoGenerate('gmail')">Generate Recovery Script</button>
+                    <div id="auto-response-gmail" class="auto-response" style="display:none;"></div>
+                </div>
+
+                <!-- Password Reset Tab -->
+                <div id="password-tab" class="tab-content">
+                    <h3>🔑 Password Forgotten</h3>
+                    <button class="btn btn-success auto-btn" onclick="autoGenerate('password')">Generate Reset Script</button>
+                    <div id="auto-response-password" class="auto-response" style="display:none;"></div>
+                </div>
+
+                <!-- 2FA Tab -->
+                <div id="twofactor-tab" class="tab-content">
+                    <h3>🔐 2FA Forgotten</h3>
+                    <button class="btn btn-success auto-btn" onclick="autoGenerate('twofactor')">Generate 2FA Script</button>
+                    <div id="auto-response-twofactor" class="auto-response" style="display:none;"></div>
+                </div>
+
+                <!-- 180-Day Appeal Tab -->
+                <div id="appeal-tab" class="tab-content">
+                    <h3>⏰ 180-Day Suspension Appeal</h3>
+                    <button class="btn btn-warning auto-btn" onclick="autoGenerate('appeal')">Generate Appeal Letter</button>
+                    <div id="auto-response-appeal" class="auto-response" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Recent Cases -->
+            <div class="card" style="width:100%;">
+                <h2>📋 RECENT CASES</h2>
+                <div id="casesContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="modal">
+        <div class="modal-content">
+            <h3>Export Cases to CSV</h3>
+            <p style="color: var(--gray); margin-bottom: 16px;">Download all case data as CSV file</p>
+            <button class="btn btn-primary" onclick="exportCSV()">Export CSV</button>
+            <button class="btn btn-secondary" onclick="hideModal('exportModal')" style="margin-left: 12px;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <script>
+        let cases = JSON.parse(localStorage.getItem('recoveryCases') || '[]');
+        let currentCase = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStats();
+            renderCases();
+            // Set today's date as default
+            const today = new Date().toISOString().split('T')[0];
+        });
+
+        // Check if username field exists and auto-fill
+        const usernameField = document.getElementById('quickUsername');
+        if (usernameField) {
+            usernameField.addEventListener('input', function() {
+                // Auto-suggest or process as user types
+            });
+        }
+
+        // Main auto recovery function
+        function runAutoRecovery() {
+            const username = document.getElementById('quickUsername').value.trim();
+            const password='';
+            const authCode='';
+            const hasID = document.querySelector('input[name="hasID"]:checked')?.value === 'yes';
+            const problem = document.getElementById('quickProblem').value;
+
+            if (!username || !problem) {
+                showToast('Please enter username and select problem type', 'danger');
+                return;
+            }
+
+            const response = generateFullRecoveryPlan(username, problem, password, authCode, hasID);
+            displayResponse(response, problem);
+
+            // Save case with all details
+            const caseData = {
+                id: Date.now(),
+                accountName: username,
+                problemType: problem,
+                linkedContact: username.includes('@') ? username : 'N/A',
+                password: password ? 'Available' : 'Not provided',
+                hasID: hasID,
+                hasAuthCode: !!authCode,
+                status: 'new',
+                createdAt: new Date().toISOString(),
+                saved: true
+            };
+            cases.unshift(caseData);
+            localStorage.setItem('recoveryCases', JSON.stringify(cases));
+            updateStats();
+
+            showToast('Recovery plan generated with all details!', 'success');
+        }
+
+        function generateFullRecoveryPlan(username, problem, password, authCode, hasID) {
+            const baseTime = new Date().toLocaleString();
+            const idInfo = hasID ? '\n\n🆔 ID DOCUMENTS READY: Driving Licence + Passport' : '\n\n🆒 ID Documents: To be collected';
+
+            const plans = {
+                suspended: `⚡ SUSPENDED ACCOUNT RECOVERY PLAN
+Account: ${username}
+${idInfo}
+Generated: ${baseTime}
+
+📌 ONE-CLICK LINKS:
+• Meta AI Chat: https://www.facebook.com/help/contact/1644058970025
+• ID Recovery Form: https://www.facebook.com/help/contact/420861540377915
+• Find Account: https://www.facebook.com/login/identify
+
+📋 RECOVERY STEPS:
+1. Go to Meta AI Chat link
+2. Select: "My account was disabled or suspended"
+3. Choose: "I need to reactivate my account"
+4. Write: "My account ${username} was suspended. I need help recovering it for legitimate use."
+5. Wait 24-48 hours
+6. If no response, use ID Recovery Form
+7. Upload Driving Licence front/back (name + DOB must match)
+8. Upload Passport copy (photo ID)
+9. Track response in app
+
+⏱️ TIMELINE: AI 24h → ID Review 48-72h → Final 7d
+
+🔐 PROTECTIONS:
+"Hami Meta ko official method bata matra kaam garchhau..."`,
+
+                hacked: `⚡ HACKED ACCOUNT RECOVERY PLAN
+Account: ${username}
+${idInfo}
+Generated: ${baseTime}
+${password ? '\n🔑 Password Available: YES' : '\n🔑 Password: To be recovered'}
+
+📌 ONE-CLICK TOOLS:
+• Hacked Page: https://www.facebook.com/hacked
+• Find Account: https://www.facebook.com/login/identify
+• ID Recovery: https://www.facebook.com/help/contact/420861540377915
+
+📋 RECOVERY STEPS:
+1. Go to Hacked Account page
+2. Click "My account is compromised"
+3. Enter: ${username} and password: ${password || '[use recovered password]'}
+4. If blocked, use "No longer have access?"
+5. Select recovery: Email or Phone
+6. Check security emails for "It was me" links
+7. Create NEW password - never reuse old
+8. Enable 2FA after recovery
+
+📱 DEVICE TIP: Start on pre-hack device!
+
+⏱️ TIMELINE: Security 24h → Full Recovery 48-72h`,
+
+                'gmailChanged': `⚡ EMAIL CHANGED RECOVERY PLAN
+Account: ${username}
+${idInfo}
+Generated: ${baseTime}
+
+📌 ONE-CLICK TOOLS:
+• Find Account: https://www.facebook.com/login/identify
+• Hacked Page: https://www.facebook.com/hacked
+
+📋 RECOVERY STEPS:
+1. CHECK OLD GMAIL NOW (within 24h)
+2. Look for: "Your email address was changed" from security@fb.com
+3. Email contains REVERT LINK (expires ~24h)
+4. Click "REVERT THIS CHANGE" in email
+5. If link expired, go to Find Account page
+6. Enter OLD email that was on account
+7. Follow "Hacked account" recovery
+8. If not found, use ID recovery form
+
+⏱️ CRITICAL: Check old email IMMEDIATELY`,
+
+                'passwordForgotten': `⚡ PASSWORD FORGOTTEN RECOVERY PLAN
+Account: ${username}
+${idInfo}
+Generated: ${baseTime}
+
+📌 ONE-CLICK TOOLS:
+• Login Page: https://www.facebook.com/login
+• Find Account: https://www.facebook.com/login/identify
+• ID Recovery: https://www.facebook.com/help/contact/420861540377915
+
+📋 RECOVERY STEPS:
+1. Go to facebook.com/login
+2. Click "Forgotten password?"
+3. Enter: ${username}
+4. Choose: Email, Phone, or Username
+5. Check for security code email/SMS
+6. Enter code to reset password
+7. If "Try another way":
+   - Click "Need more help?"
+   - Select "It's my account"
+   - Follow ID verification
+
+📱 DEVICE TIP: Use device previously logged in
+
+⏱️ TIMELINE: Code 5-15min → Recovery 1h`,
+
+                'twoFactor': `⚡ 2FA FORGOTTEN + AUTHENTICATOR RESET PLAN
+Account: ${username}
+${idInfo}
+Generated: ${baseTime}
+${authCode ? '\n🔐 Auth Code Available: YES' : '\n🔐 Auth Code: To be recovered'}
+
+📌 ONE-CLICK TOOLS:
+• Login Help: https://www.facebook.com/help/login/
+• ID Recovery: https://www.facebook.com/help/contact/420861540377915
+• Backup Codes: https://www.facebook.com/settings?tab=security
+
+📋 RECOVERY STEPS:
+1. Try login with password
+2. Facebook asks for 2FA code
+3. Click "Try another way"
+4. Options:
+   • Text message to trusted phone
+   • Authenticator app backup
+   • Trusted contacts
+   • "Need more help?"
+
+5. If "Need more help?":
+   • Select: "I don't have my phone or trusted contacts"
+   • Choose ID verification option
+   • Upload Driving Licence + Passport
+   • Wait 24-48 hours
+
+📋 AUTHENTICATOR REMOVAL (if has access):
+1. Login on another device
+2. Settings → Security → Two-Factor Authentication
+3. Remove old authenticator app
+4. Set up new 2FA
+
+⏱️ TIMELINE: Code 5-10min → ID Review 24-48h`,
+
+                'idRecovery': `⚡ FULL ID RECOVERY PROCESS
+Account: ${username}
+Generated: ${baseTime}
+
+📌 ONE-CLICK TOOLS:
+• ID Recovery: https://www.facebook.com/help/contact/420861540377915
+• Verify ID: https://www.facebook.com/help/contact/285801878530012
+
+📋 FULL DOCUMENT SUBMISSION:
+Required Documents:
+✓ Driving Licence (front + back)
+✓ Passport (photo page)
+✓ Ensure name matches account exactly
+✓ DOB must match
+
+📋 STEP-BY-STEP SUBMISSION:
+1. Go to ID Recovery Form link
+2. Sign in with your account
+3. If blocked, use: verify-id.facebook.com
+4. Upload DOCUMENTS:
+   • Clear photo of Driving Licence front
+   • Clear photo of Driving Licence back
+   • Clear photo of Passport photo page
+5. Enter: Full name, DOB, Account email
+6. Submit - wait for review
+
+⏱️ TIMELINE: 24-72 hours for review
+
+📋 CHECKLIST:
+□ Name matches exactly
+□ DOB matches
+□ Documents clear, not blurry
+□ No glare on ID photos
+
+⏰ IF NEEDED - 180-DAY APPEAL:
+Use: https://www.facebook.com/help/contact/285801878530012`,
+
+                'appeal': `⚡ 180-DAY SUSPENSION APPEAL PLAN
+Account: ${username}
+${idInfo}
+Generated: ${baseTime}
+Status: OVER 180 DAYS - LOW SUCCESS RATE
+
+📌 ONE-CLICK TOOLS:
+• Appeals Form: https://www.facebook.com/help/contact/285801878530012
+• ID Upload: https://www.facebook.com/help/contact/420861540377915
+
+📋 APPEAL LETTER:
+
+---
+SUBJECT: Request for Account Reactivation - ${username}
+
+Dear Meta Review Team,
+
+I request reactivation of my Facebook account: ${username}
+
+Account Details:
+- Username: ${username}
+- Account age: [Enter approximate age]
+- Usage: [Personal/Professional/Business]
+
+I understand my account has been suspended and accept responsibility for any violations. I commit to following Facebook Community Standards.
+
+I am available for review. ID documents available upon request.
+
+Thank you,
+[Your Name]
+
+---
+
+5. Submit appeal
+6. Wait 7-14 days
+7. Check email for response
+
+⏱️ TIMELINE: Review 7-14d → Decision 30d
+
+⚠️ 180+ day suspensions have LOW success rate`
+            };
+
+            return plans[problem] || 'Please select a valid problem type';
+        }
+
+        function displayResponse(html, problem) {
+            document.getElementById('resultSection').style.display = 'block';
+            document.getElementById('responsesContainer').innerHTML = `
+                <div class="response-box">
+                    <div class="response-title">
+                        <span>Generated Recovery Plan</span>
+                        <button class="copy-btn" onclick="copyToClipboard('${problem}')">📋 Copy</button>
+                    </div>
+                    <pre id="responseText">${html}</pre>
+                </div>
+            `;
+        }
+
+        function copyToClipboard(problem) {
+            const text = document.getElementById('responseText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!', 'success');
+            });
+        }
+
+        // Auto-generate for tabs
+        function autoGenerate(type) {
+            const responseDiv = document.getElementById('auto-response-' + type);
+            const button = event.target;
+
+            if (responseDiv.style.display === 'block') {
+                responseDiv.style.display = 'none';
+                button.textContent = 'Generate Recovery Script';
+                return;
+            }
+
+            const username = document.getElementById('quickUsername').value || 'ACCOUNT_INFO';
+            const plan = generateFullRecoveryPlan(username, type);
+            responseDiv.innerHTML = `
+                <div class="response-box">
+                    <div class="response-title">
+                        <span>Recovery Script - ${type.toUpperCase()}</span>
+                        <button class="copy-btn" onclick="copyResponse('${type}')">📋 Copy Script</button>
+                    </div>
+                    <pre>${plan}</pre>
+                </div>
+            `;
+            responseDiv.style.display = 'block';
+            button.textContent = 'Hide Script';
+        }
+
+        function copyResponse(type) {
+            const text = document.getElementById('auto-response-' + type).querySelector('pre').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!', 'success');
+            });
+        }
+
+        // One-click tool functions
+        function openMetaAI() {
+            window.open('https://www.facebook.com/help/contact/1644058970025', '_blank');
+            showToast('Opened Meta AI Chat', 'success');
+        }
+
+        function openIDSupport() {
+            window.open('https://www.facebook.com/help/contact/420861540377915', '_blank');
+            showToast('Opened ID Support Form', 'success');
+        }
+
+        function openAccountHelp() {
+            window.open('https://www.facebook.com/help', '_blank');
+            showToast('Opened Account Help', 'success');
+        }
+
+        function openLoginHelp() {
+            window.open('https://www.facebook.com/login/identify', '_blank');
+            showToast('Opened Login Help', 'success');
+        }
+
+        function openBusinessHelp() {
+            window.open('https://business.facebook.com/business/help', '_blank');
+            showToast('Opened Business Help', 'success');
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Stats update
+        function updateStats() {
+            const total = cases.length;
+            let strongCount = 0, weakCount = 0, recovered = 0;
+
+            cases.forEach(c => {
+                if (c.triage === 'strong') strongCount++;
+                if (c.triage === 'weak' || c.triage === 'permanent') weakCount++;
+                if (c.status === 'resolved') recovered++;
+            });
+
+            document.getElementById('totalCases').textContent = total;
+            document.getElementById('strongCases').textContent = strongCount;
+            document.getElementById('weakCases').textContent = weakCount;
+            document.getElementById('recovered').textContent = recovered;
+        }
+
+        // Toast notification
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type + ' show';
+            toast.innerHTML = `
+                <div class="toast-title">${type === 'success' ? 'Success' : 'Error'}</div>
+                <div>${message}</div>
+            `;
+            document.getElementById('toastContainer').appendChild(toast);
+
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Export CSV
+        function exportCSV() {
+            if (cases.length === 0) {
+                showToast('No cases to export', 'danger');
+                return;
+            }
+
+            const header = ['ID', 'Account', 'Problem', 'Contact', 'Status', 'Date'];
+            const rows = cases.map(c => [
+                c.id, c.accountName, c.problemType, c.linkedContact,
+                c.status, new Date(c.createdAt).toLocaleDateString()
+            ]);
+            const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `recovery-cases-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            hideModal('exportModal');
+        }
+
+        // Render cases list
+        function renderCases() {
+            const container = document.getElementById('casesContainer');
+
+            if (cases.length === 0) {
+                container.innerHTML = '<p style="color: var(--gray); padding: 20px; text-align:center;">No cases yet. Add a case to see it here.</p>';
+                return;
+            }
+
+            container.innerHTML = cases.slice(0, 10).map(c => `
+                <div style="margin-bottom: 12px; padding: 16px; background: var(--light); border-radius: 8px; border-left: 4px solid ${c.triage === 'strong' ? '#10b981' : c.triage === 'weak' ? '#ef4444' : '#f59e0b'};">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong>${c.accountName}</strong>
+                        <span style="font-size: 12px; color: var(--gray);">${new Date(c.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    <div style="color: var(--gray); font-size: 14px; margin-top: 8px;">
+                        ${c.problemType} • Status: ${c.status}
+                    </div>
+                    <button class="btn btn-secondary" style="margin-top: 8px; font-size: 12px; padding: 6px 12px;" onclick="viewCase(${c.id})">View Case</button>
+                </div>
+            `).join('');
+
+            if (cases.length > 10) {
+                container.innerHTML += `<p style="text-align: center; color: var(--gray); margin-top: 16px;">+${cases.length - 10} more cases <button onclick="showAllCases()" class="btn btn-secondary" style="font-size:12px; padding:4px 8px;">View All</button></p>`;
+            }
+        }
+
+        // Modal functions
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function viewCase(id) {
+            const c = cases.find(ci => ci.id == id);
+            if (c) alert('Case: ' + JSON.stringify(c, null, 2));
+        }
+
+        function showAllCases() {
+            alert('Showing all ' + cases.length + ' cases');
+        }
+    </script>
+</body>
+</html>
